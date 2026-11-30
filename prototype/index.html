@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Token Invaders — prototype</title>
+<style>
+  /* Theme: VS Code variables when inside a webview, Dark Modern fallbacks elsewhere. */
+  :root {
+    --ti-bg: var(--vscode-editor-background, #1f1f1f);
+    --ti-fg: var(--vscode-editor-foreground, #cccccc);
+    --ti-dim: var(--vscode-descriptionForeground, #8b8b8b);
+    --ti-accent: var(--vscode-textLink-foreground, #4daafc);
+    --ti-cyan: var(--vscode-terminal-ansiBrightCyan, #29b8db);
+    --ti-yellow: var(--vscode-terminal-ansiYellow, #e5e510);
+    --ti-green: var(--vscode-terminal-ansiBrightGreen, #23d18b);
+    --ti-magenta: var(--vscode-terminal-ansiBrightMagenta, #d670d6);
+    --ti-red: var(--vscode-errorForeground, #f14c4c);
+    --ti-font: var(--vscode-editor-font-family, Menlo, Monaco, "Courier New", monospace);
+    --ti-font-size: var(--vscode-editor-font-size, 12px);
+    --ti-ui-font: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, Ubuntu, sans-serif);
+    --ti-bar: var(--vscode-sideBar-background, #181818);
+    --ti-border: var(--vscode-panel-border, #2b2b2b);
+    --ti-btn: var(--vscode-button-secondaryBackground, #313131);
+    --ti-btn-fg: var(--vscode-button-secondaryForeground, #cccccc);
+    --ti-btn-border: var(--vscode-button-secondaryBorder, var(--ti-border));
+  }
+  /* Chrome (header, cards, buttons) uses VS Code's UI font; the game text uses the editor font. */
+  html, body { margin: 0; height: 100%; background: var(--ti-bg); color: var(--ti-fg); font-family: var(--ti-ui-font); }
+  body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+         -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px;
+           padding-top: max(8px, env(safe-area-inset-top)); background: var(--ti-bar);
+           border-bottom: 1px solid var(--ti-border); font-size: 12px; }
+  .title { font-weight: 600; letter-spacing: .08em; }
+  .src { color: var(--ti-dim); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .score { font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .controls { display: flex; gap: 6px; width: 100%; }
+  button { font: inherit; font-size: 12px; color: var(--ti-btn-fg); background: var(--ti-btn);
+           border: 1px solid var(--ti-btn-border); border-radius: 4px; padding: 5px 9px; cursor: pointer; }
+  button:hover { filter: brightness(1.2); }
+  button:focus-visible { outline: 1px solid var(--ti-accent); outline-offset: 1px; }
+  .spacer { flex: 1; }
+  button.on { border-color: var(--ti-green); color: var(--ti-green); }
+  button.setup { background: var(--vscode-button-background, #0078d4); color: var(--vscode-button-foreground, #fff); border-color: transparent; }
+  button[hidden] { display: none; }
+  select { font: inherit; font-size: 12px; color: var(--vscode-dropdown-foreground, var(--ti-fg));
+           background: var(--vscode-dropdown-background, var(--ti-btn)); border: 1px solid var(--vscode-dropdown-border, var(--ti-border));
+           border-radius: 4px; padding: 4px 6px; max-width: 40%; }
+  #stage { position: relative; flex: 1; min-height: 0; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #banner { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+            background: color-mix(in srgb, var(--ti-bg) 55%, transparent); padding: 16px; }
+  #banner.show { display: flex; }
+  /* Never taller than the game: a long command or message scrolls inside the
+     card, so the buttons always stay in view. */
+  .card { max-width: 420px; width: 100%; max-height: 100%; display: flex; flex-direction: column;
+          background: var(--ti-bar); border: 2px solid var(--ti-accent);
+          border-radius: 8px; padding: 18px 20px; box-shadow: 0 10px 40px var(--vscode-widget-shadow, rgba(0,0,0,.5)); animation: slam .25s ease-out; }
+  .card > * { flex-shrink: 0; }
+  .card > #banner-msg, .card > #banner-code { flex-shrink: 1; min-height: 2.6em; overflow-y: auto; }
+  #banner[data-reason="permission"] { background: color-mix(in srgb, var(--ti-bg) 20%, transparent); }
+  #banner[data-reason="permission"] .card { border-color: var(--ti-yellow); }
+  #banner[data-reason="done"] .card { border-color: var(--ti-green); }
+  .card h2 { margin: 0 0 8px; font-size: 16px; }
+  #banner-msg { white-space: pre-wrap; font-size: 13px; line-height: 1.5; max-height: 40vh; margin: 0 0 12px; }
+  #banner-msg:empty { display: none; }
+  .card p { margin: 0 0 16px; color: var(--ti-dim); font-size: 13px; line-height: 1.5; }
+  #banner-code { margin: 0 0 12px; padding: 10px 12px; background: var(--ti-bg); border: 1px solid var(--ti-border);
+                 border-radius: 4px; font-family: var(--ti-font); font-size: 13px; white-space: pre-wrap; word-break: break-word; color: var(--ti-yellow); }
+  #banner-code:empty { display: none; }
+  #banner-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  #banner-actions:empty { display: none; }
+  #banner-foot { margin: 4px 0 0; font-size: 12px; font-style: italic; color: var(--ti-dim); animation: breathe 2.4s ease-in-out infinite; }
+  #banner-foot:empty { display: none; }
+  @keyframes breathe { 50% { opacity: .45; } }
+  #banner-actions button { font-size: 13px; padding: 9px 14px; min-height: 40px; }
+  #banner-actions button.primary { background: var(--vscode-button-background, #0078d4);
+                 color: var(--vscode-button-foreground, #fff); border-color: transparent; }
+  #banner-actions button.danger { border-color: var(--ti-red); color: var(--ti-red); }
+  #banner-actions button:disabled { opacity: .45; cursor: default; filter: none; }
+  #banner[data-reason="permission"] .card { border-width: 3px; animation: drop .22s cubic-bezier(.55,0,1,.45); }
+  @keyframes drop { from { transform: scale(2.4); opacity: 0; } 70% { opacity: 1; } to { transform: none; opacity: 1; } }
+  @keyframes slam { from { transform: translateY(-60px) scale(1.25); opacity: 0; } to { transform: none; opacity: 1; } }
+  #banner .card.impact { animation: jolt .35s ease-out; }
+  @keyframes jolt { 0% { transform: translate(0,0); } 15% { transform: translate(-7px,5px) rotate(-.6deg); } 35% { transform: translate(6px,-4px) rotate(.5deg); } 55% { transform: translate(-4px,2px); } 75% { transform: translate(2px,-1px); } 100% { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .card { animation: none !important; } }
+</style>
+</head>
+<body>
+  <header>
+    <span class="title">TOKEN INVADERS</span>
+    <span class="src" id="hud-src"></span>
+    <span class="score" id="hud-score">0</span>
+    <div class="controls">
+      <button id="btn-pause" aria-label="Pause">❚❚</button>
+      <button id="btn-speed" title="Replay speed">1×</button>
+      <span class="spacer"></span>
+      <button id="btn-hook" class="setup" title="Show Claude Code's permission prompts and questions in the game, and answer them here" hidden>Set up prompts</button>
+      <select id="live-project" title="Claude Code project to follow" hidden></select>
+      <button id="btn-live" title="Play your current Claude Code session as it happens" hidden>● Live</button>
+      <button id="btn-round" title="Play the last exchange with Claude again, from your last message">⟲ Last round</button>
+      <button id="btn-sample" title="Replay the built-in sample session">Sample</button>
+      <button id="btn-restart" aria-label="Restart">↺</button>
+    </div>
+  </header>
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <div id="banner" role="dialog" aria-live="assertive">
+      <div class="card">
+        <h2 id="banner-title"></h2>
+        <div id="banner-msg"></div>
+        <pre id="banner-code"></pre>
+        <p id="banner-body"></p>
+        <div id="banner-actions"></div>
+        <p id="banner-foot"></p>
+      </div>
+    </div>
+  </div>
+  <script src="vscode-theme.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="sample/sample-session.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

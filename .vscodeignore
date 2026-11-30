@@ -1,0 +1,15 @@
+# Keep the packaged extension small: only what runs in VS Code.
+.git/**
+.gitignore
+.claude/**
+.vscode/**
+dist/**
+docs/**
+test/**
+tools/**
+node_modules/**
+prototype/vscode-theme.js
+prototype/js/theme.js
+prototype/sample/sample-session.jsonl
+**/.DS_Store
+notes/**

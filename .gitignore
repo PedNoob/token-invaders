@@ -1,0 +1,9 @@
+node_modules/
+out/
+dist/
+*.vsix
+.DS_Store
+.vscode-test/
+prototype/vscode-theme.js
+.claude/settings.local.json
+notes/

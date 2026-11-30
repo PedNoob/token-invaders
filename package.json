@@ -1,0 +1,77 @@
+{
+  "name": "token-invaders",
+  "displayName": "Token Invaders",
+  "description": "A calm arcade game that turns your live Claude Code session into falling words to shoot, so you keep an eye on what the agent is doing.",
+  "version": "0.1.0",
+  "publisher": "pednoob",
+  "author": "Pedram Daee (PedNoob)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PedNoob/token-invaders.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "claude",
+    "claude code",
+    "game",
+    "ai",
+    "agent"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "tokenInvaders",
+          "title": "Token Invaders",
+          "icon": "resources/ship.svg"
+        }
+      ]
+    },
+    "views": {
+      "tokenInvaders": [
+        {
+          "type": "webview",
+          "id": "tokenInvaders.game",
+          "name": "Token Invaders"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "tokenInvaders.open",
+        "title": "Open",
+        "category": "Token Invaders"
+      },
+      {
+        "command": "tokenInvaders.openInEditor",
+        "title": "Open in Editor",
+        "category": "Token Invaders"
+      },
+      {
+        "command": "tokenInvaders.setupHook",
+        "title": "Set Up Claude Code Hook",
+        "category": "Token Invaders"
+      },
+      {
+        "command": "tokenInvaders.removeHook",
+        "title": "Remove Claude Code Hook",
+        "category": "Token Invaders"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:uninstall": "node ./src/uninstall.js",
+    "test": "node --test",
+    "serve": "node tools/serve.js",
+    "hook:setup": "node tools/hook.js setup",
+    "hook:remove": "node tools/hook.js remove",
+    "package": "npx --yes @vscode/vsce package --no-dependencies --out dist/"
+  }
+}
