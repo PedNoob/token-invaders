@@ -49,7 +49,7 @@
     spread: { name: 'Twin shot', icon: 'V', colorKey: 'accent', dur: 30 },  // Edit / Write
     twin:   { name: 'Mirror ship', icon: '⇄', colorKey: 'accent', dur: 15 }, // Read / Grep / Glob
     ball:   { name: 'Pong ball', icon: '●', colorKey: 'accent', dur: 0 },   // Bash: lasts until you drop it
-    missile: { name: 'Missiles', icon: '✸', colorKey: 'accent', dur: 30 }, // other tools
+    missile: { name: 'Missiles', icon: '✸', colorKey: 'accent', dur: 5 },  // other tools: short, they clear a lot
   };
   const FAMILY_POWER = { write: 'spread', read: 'twin', run: 'ball', other: 'missile' };
   const MISSILE_RADIUS = 42; // words this close to the impact are cracked (one more hit kills)
@@ -999,14 +999,19 @@
       }
 
       // Ships: yours shines; mirrors are lighter, each with its own timer ring.
+      // While missiles are on, the ships flash in the missile colour, faster
+      // in the last 1.5 s.
       const s = this.ship;
+      const missileLeft = this.missiles.length ? Math.max(...this.missiles) : 0;
+      const flash = missileLeft > 0 && !this.frozen && Math.sin(this.time * (missileLeft < 1.5 ? 30 : 14)) > 0;
       this.shipXs().forEach((x, i) => {
         const mirror = i > 0;
         if (mirror) this.drawMirrorTimer(x, this.mirrors[i - 1].left);
         ctx.save();
         ctx.globalAlpha = mirror ? 0.5 : 1;
-        ctx.fillStyle = this.frozen ? t.dim : t.fg;
-        if (!mirror && !this.frozen) { ctx.shadowColor = t.fg; ctx.shadowBlur = 14; }
+        const color = this.frozen ? t.dim : flash ? t.accent : t.fg;
+        ctx.fillStyle = color;
+        if (!mirror && !this.frozen) { ctx.shadowColor = color; ctx.shadowBlur = 14; }
         ctx.beginPath();
         ctx.moveTo(x, s.y - 12);
         ctx.lineTo(x + 21, s.y + 6);

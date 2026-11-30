@@ -50,6 +50,13 @@ test('hook waits for the game when it is watching, then returns its answer', asy
   // Not watching: no decision, straight away.
   assert.strictEqual(await runHook(home, input), '');
 
+  // What it logged is readable only by you (the folder existed already, as
+  // with older versions, and was made private).
+  if (process.platform !== 'win32') {
+    assert.strictEqual(fs.statSync(dir).mode & 0o777, 0o700);
+    assert.strictEqual(fs.statSync(path.join(dir, 'events.jsonl')).mode & 0o777, 0o600);
+  }
+
   // Watching: the hook logs an id and waits; the game answers.
   const beat = setInterval(() => fs.writeFileSync(path.join(dir, 'alive', project), ''), 200);
   fs.writeFileSync(path.join(dir, 'alive', project), '');

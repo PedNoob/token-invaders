@@ -523,7 +523,7 @@
       showBanner(e);
     }
     if (!paused) maybeFiller(clock);
-    const thinkingFor = thinkingSince != null ? clock - thinkingSince : null;
+    const thinkingFor = thinkingSince != null ? Math.max(0, clock - thinkingSince) : null; // never "-1s"
     game.status = thinkingFor != null && thinkingFor < 120000 && !banner
       ? `✻ Thinking… ${Math.floor(thinkingFor / 1000)}s` : '';
     // Claude has finished, but its last words are still falling: say so.

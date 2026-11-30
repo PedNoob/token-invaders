@@ -27,13 +27,23 @@ const settingsPath = () => path.join(home(), '.claude', 'settings.json');
 const isOurs = cmd => typeof cmd === 'string' &&
   (cmd.includes(hookPath()) || /\.token-invaders[\\/]events\.jsonl/.test(cmd));
 
-// Keep the installed copy of the hook script the same as the extension's.
+// ~/.token-invaders holds the commands and file contents Claude asks about,
+// so only you may read it (see hooks/permission-hook.js). chmod also fixes
+// folders made by older versions.
+function privateDir() {
+  const dir = path.dirname(hookPath());
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  try { fs.chmodSync(dir, 0o700); } catch (_) {}
+}
+
+// Keep the installed copy of the hook script the same as the extension's
+// (and its folder private).
 function installScript() {
+  try { privateDir(); } catch (_) {}
   const src = fs.readFileSync(SOURCE);
   let cur = null;
   try { cur = fs.readFileSync(hookPath()); } catch (_) {}
   if (cur && cur.equals(src)) return;
-  fs.mkdirSync(path.dirname(hookPath()), { recursive: true });
   fs.writeFileSync(hookPath(), src);
 }
 

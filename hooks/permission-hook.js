@@ -30,10 +30,14 @@ const ALIVE_MS = 10000;     // the game's heartbeat is older than this: it isn't
 const POLL_MS = 150;
 const MAX_WAIT_MS = 580000; // just under the 600 s hook timeout; Claude Code's own prompt stays up meanwhile
 
+// The folder holds the commands and file contents Claude asks about, so only
+// you may read it (like Claude Code's own ~/.claude/projects): on a computer
+// with other user accounts, they can't. chmod also fixes older installs.
 function log(ev) {
   try {
-    fs.mkdirSync(DIR, { recursive: true });
-    fs.appendFileSync(EVENTS, JSON.stringify(ev) + '\n');
+    fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
+    try { fs.chmodSync(DIR, 0o700); } catch (_) {}
+    fs.appendFileSync(EVENTS, JSON.stringify(ev) + '\n', { mode: 0o600 });
   } catch (_) {}
 }
 

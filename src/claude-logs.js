@@ -174,7 +174,7 @@ function heartbeat(projectId) {
   const name = path.basename(String(projectId || ''));
   if (!name || name.startsWith('.')) return;
   try {
-    fs.mkdirSync(ALIVE_DIR, { recursive: true });
+    fs.mkdirSync(ALIVE_DIR, { recursive: true, mode: 0o700 }); // private, see permission-hook.js
     const file = path.join(ALIVE_DIR, name);
     const now = new Date();
     try { fs.utimesSync(file, now, now); } catch (_) { fs.writeFileSync(file, ''); }
@@ -191,7 +191,7 @@ function answer(id, a) {
     for (const [q, v] of Object.entries(a.answers)) if (typeof v === 'string') clean.answers[q] = v;
   }
   try {
-    fs.mkdirSync(ANSWERS_DIR, { recursive: true });
+    fs.mkdirSync(ANSWERS_DIR, { recursive: true, mode: 0o700 });
     const file = path.join(ANSWERS_DIR, id + '.json');
     fs.writeFileSync(file + '.tmp', JSON.stringify(clean));
     fs.renameSync(file + '.tmp', file);
