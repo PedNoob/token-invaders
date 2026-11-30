@@ -9,14 +9,14 @@ A VS Code extension that turns your live Claude Code session into a calm arcade 
 ## How it plays
 
 - Claude's **text** falls as rows of words in reading order. Longer words take more shots. **Score = words destroyed**; there's no health and no way to lose.
-- **Tool calls** (`Read player.ts`, `$ npm test`, …) fall as boxes. Break one for a **power-up**:
+- **Tool calls** (`Read player.ts`, `$ npm test`, …) fall as boxes. Break one for a random **power-up**:
 
-  | Tool | Power-up |
+  | Power-up | Effect |
   | --- | --- |
-  | Edit / Write | **Twin shot**: extra angled shots for 30 s |
-  | Read / Grep / Glob | **Mirror ship**: a second ship that fires too, for 15 s |
-  | Bash | **Pong ball**: keep it bouncing off your ship |
-  | anything else | **Missiles**: explode on contact, for 5 s (your ship flashes) |
+  | **Twin shot** | extra angled shots for 30 s |
+  | **Mirror ship** | a second ship that fires too, for 15 s |
+  | **Pong ball** | breaks words and boxes; keep it bouncing off your ship |
+  | **Missiles** | explode on contact, for 5 s (your ship flashes) |
 
 - When Claude **asks for permission** or asks a question, the screen clears and a card shows it in Claude Code's own words. Answer in the game or in Claude Code; whichever comes first wins.
 - When Claude **finishes**, a green note says so right away, and its final message stays on screen once it has played out.

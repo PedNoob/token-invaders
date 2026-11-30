@@ -5,7 +5,7 @@
  *    one video frame at a time, however long each screenshot takes;
  *  - a seeded Math.random, so every run plays the same;
  *  - an autopilot that steers the ship;
- *  - a broken Bash box always drops its own power-up (the pong ball);
+ *  - a broken box always drops the pong ball (normally it's random);
  *  - it looks like live mode (header, card wording), and the permission card
  *    comes sooner.
  */
@@ -41,7 +41,8 @@
   function patchGame(g) {
     patched = true;
     const kill = g.kill.bind(g);
-    g.kill = inv => { const r = Math.random; Math.random = () => 0.1; try { kill(inv); } finally { Math.random = r; } };
+    const ball = 0.6; // Math.random() that picks 'ball', the 3rd of the 4 power-ups
+    g.kill = inv => { const r = Math.random; Math.random = () => ball; try { kill(inv); } finally { Math.random = r; } };
   }
 
   // Autopilot: catch power-ups, keep balls in play, else go for the lowest

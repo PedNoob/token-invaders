@@ -44,14 +44,13 @@
   const MAX_WORDS_PER_LINE = 16;
   const MAX_TEXT_WIDTH = 1100;     // px; lines use the window's width up to this
 
-  // Which power-up each kind of tool call can drop (errors drop a random one).
+  // The power-ups a broken tool box can drop, picked at random.
   const POWERUPS = {
-    spread: { name: 'Twin shot', icon: 'V', colorKey: 'accent', dur: 30 },  // Edit / Write
-    twin:   { name: 'Mirror ship', icon: '⇄', colorKey: 'accent', dur: 15 }, // Read / Grep / Glob
-    ball:   { name: 'Pong ball', icon: '●', colorKey: 'accent', dur: 0 },   // Bash: lasts until you drop it
-    missile: { name: 'Missiles', icon: '✸', colorKey: 'accent', dur: 5 },  // other tools: short, they clear a lot
+    spread: { name: 'Twin shot', icon: 'V', colorKey: 'accent', dur: 30 },
+    twin:   { name: 'Mirror ship', icon: '⇄', colorKey: 'accent', dur: 15 },
+    ball:   { name: 'Pong ball', icon: '●', colorKey: 'accent', dur: 0 },  // lasts until you drop it
+    missile: { name: 'Missiles', icon: '✸', colorKey: 'accent', dur: 5 }, // short: they clear a lot
   };
-  const FAMILY_POWER = { write: 'spread', read: 'twin', run: 'ball', other: 'missile' };
   const MISSILE_RADIUS = 42; // words this close to the impact are cracked (one more hit kills)
   const BULLET_R = 4.6; // bullet dot radius; hits count anywhere the dot touches
   const CHAIN_CHANCE = 0.1; // a destroyed word sometimes blows up its neighbours too
@@ -467,13 +466,9 @@
       const color = this.theme[inv.family] || this.theme.fg;
       this.burst(inv.x + inv.w / 2, inv.y + inv.h / 2, color, 18, 170);
       this.stats.killed++;
-      // Every box drops a power-up.
-      // Half the time the tool's own power-up, otherwise any of the others.
+      // Every box drops a power-up, any of them at random.
       const keys = Object.keys(POWERUPS);
-      const own = FAMILY_POWER[inv.family];
-      const others = keys.filter(k => k !== own);
-      const type = own && Math.random() < 0.5 ? own
-        : others[Math.floor(Math.random() * others.length)];
+      const type = keys[Math.floor(Math.random() * keys.length)];
       this.capsules.push({ type, x: inv.x + inv.w / 2, y: inv.y + inv.h / 2, vy: 135 * this.sy, r: 16, born: this.time });
     }
 
