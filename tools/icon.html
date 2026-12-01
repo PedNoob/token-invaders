@@ -1,0 +1,51 @@
+<!-- Source of resources/icon.png. To re-render (macOS + Google Chrome):
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --default-background-color=00000000 --window-size=512,512 --screenshot=$PWD/icon-512.png file://$PWD/tools/icon.html
+  sips -z 256 256 icon-512.png --out resources/icon.png -->
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:transparent}svg{display:block}</style></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128"
+     font-family="Menlo, Monaco, 'Courier New', monospace">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26262b"/><stop offset="1" stop-color="#151517"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-60%" width="160%" height="220%">
+      <feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#bg)"/>
+  <rect x="4.5" y="4.5" width="119" height="119" rx="25.5" fill="none" stroke="#ffffff" stroke-opacity=".08"/>
+
+  <!-- Claude's thinking line, as it falls in the game -->
+  <text x="64" y="30" text-anchor="middle" font-size="12.5" font-style="italic" font-weight="bold"
+        fill="#d670d6" filter="url(#glow)">✻ Thinking…</text>
+
+  <!-- tool calls: boxed, like the game's invaders -->
+  <g filter="url(#glow)" font-weight="bold">
+    <rect x="22" y="38" width="84" height="17" rx="4" fill="#23d18b" fill-opacity=".12" stroke="#23d18b" stroke-width="1.6"/>
+    <text x="64" y="50.5" text-anchor="middle" font-size="11" fill="#23d18b">$ npm test</text>
+
+    <rect x="14" y="61" width="44" height="17" rx="4" fill="#29b8db" fill-opacity=".12" stroke="#29b8db" stroke-width="1.6"/>
+    <text x="36" y="73.5" text-anchor="middle" font-size="11" fill="#29b8db">Read</text>
+
+    <!-- "Edit", hit and breaking apart -->
+    <rect x="72" y="61" width="42" height="17" rx="4" fill="#e5e510" fill-opacity=".10" stroke="#e5e510" stroke-width="1.6"
+          stroke-dasharray="9 4 14 5"/>
+    <text x="93" y="73.5" text-anchor="middle" font-size="11" fill="#e5e510" opacity=".9">Edit</text>
+    <g fill="#e5e510">
+      <rect x="66" y="80" width="3.5" height="3.5" rx=".8" transform="rotate(-20 68 82)"/>
+      <rect x="86" y="82" width="3" height="3" rx=".8" transform="rotate(25 87 83)"/>
+      <rect x="106" y="80" width="3.5" height="3.5" rx=".8" transform="rotate(12 108 82)"/>
+    </g>
+  </g>
+
+  <!-- shots and the (smaller) ship -->
+  <g fill="#ffffff" filter="url(#glow)">
+    <circle cx="93" cy="88" r="1.9" opacity=".7"/>
+    <circle cx="93" cy="96" r="1.9" opacity=".85"/>
+  </g>
+  <path d="M93 99 L108 111 L93 106.5 L78 111 Z" fill="#f2f2f2" filter="url(#glow)"/>
+</svg>
+</body></html>

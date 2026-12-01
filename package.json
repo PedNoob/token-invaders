@@ -1,9 +1,11 @@
 {
   "name": "token-invaders",
   "displayName": "Token Invaders",
-  "description": "A calm arcade game that turns your live Claude Code session into falling words to shoot, so you keep an eye on what the agent is doing.",
+  "description": "An arcade game that turns your live Claude Code session into falling words to shoot, so you keep an eye on what the agent is doing.",
   "version": "0.1.0",
   "publisher": "pednoob",
+  "icon": "resources/icon.png",
+  "preview": true,
   "author": "Pedram Daee (PedNoob)",
   "license": "MIT",
   "repository": {

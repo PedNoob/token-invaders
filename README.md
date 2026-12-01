@@ -2,7 +2,7 @@
 
 ![Token Invaders: Claude's text, tool calls and power-ups falling while a ship shoots them down](docs/demo.gif)
 
-A VS Code extension that turns your live Claude Code session into a calm arcade shooter, so you keep watching what the agent does during long runs.
+A VS Code extension that turns your live Claude Code session into an arcade shooter, so you keep watching what the agent does during long runs.
 
 *An unofficial fan project: not made by, affiliated with or endorsed by Anthropic.*
 
@@ -13,8 +13,8 @@ A VS Code extension that turns your live Claude Code session into a calm arcade 
 
   | Power-up | Effect |
   | --- | --- |
-  | **Twin shot** | extra angled shots for 30 s |
-  | **Mirror ship** | a second ship that fires too, for 15 s |
+  | **Twin shot** | extra angled shots for 15 s |
+  | **Mirror ship** | a second ship that fires too, for 10 s |
   | **Pong ball** | breaks words and boxes; keep it bouncing off your ship |
   | **Missiles** | explode on contact, for 5 s (your ship flashes) |
 

@@ -46,14 +46,14 @@
 
   // The power-ups a broken tool box can drop, picked at random.
   const POWERUPS = {
-    spread: { name: 'Twin shot', icon: 'V', colorKey: 'accent', dur: 30 },
-    twin:   { name: 'Mirror ship', icon: '⇄', colorKey: 'accent', dur: 15 },
+    spread: { name: 'Twin shot', icon: 'V', colorKey: 'accent', dur: 15 },
+    twin:   { name: 'Mirror ship', icon: '⇄', colorKey: 'accent', dur: 10 },
     ball:   { name: 'Pong ball', icon: '●', colorKey: 'accent', dur: 0 },  // lasts until you drop it
     missile: { name: 'Missiles', icon: '✸', colorKey: 'accent', dur: 5 }, // short: they clear a lot
   };
   const MISSILE_RADIUS = 42; // words this close to the impact are cracked (one more hit kills)
   const BULLET_R = 4.6; // bullet dot radius; hits count anywhere the dot touches
-  const CHAIN_CHANCE = 0.1; // a destroyed word sometimes blows up its neighbours too
+  const CHAIN_CHANCE = 0.2; // a destroyed word sometimes blows up its neighbours too (see canChain)
   const CHAIN_RADIUS = 38;  // px from the word's edge
   const BOX_HP = 6; // hits a tool box takes (a ball hit counts as BALL_DAMAGE)
   const MIRROR_AXES = [0.5, 0.25, 0.75, 0.125, 0.875, 0.375, 0.625];
@@ -394,8 +394,10 @@
       return style === 'prompt' ? this.theme.accent : style === 'thinking' ? this.theme.dim : this.theme.fg;
     }
 
-    // First hit cracks a word (still readable), second destroys it.
-    hitWord(row, word) {
+    // Each hit cracks a word a little; the last one destroys it. `chain`:
+    // whether destroying it may set off a chain explosion (not for missiles,
+    // which already hit everything around them).
+    hitWord(row, word, chain = true) {
       word.hp--;
       const color = this.rowColor(row.style);
       if (word.hp > 0) {
@@ -409,9 +411,16 @@
       this.shatterWord(row, word, color);
       if (!row.words.some(w => w.alive)) row.dead = true;
       // Now and then the blast sets off its neighbours, which can cascade.
-      if (Math.random() < CHAIN_CHANCE) {
+      if (chain && this.canChain() && Math.random() < CHAIN_CHANCE) {
         this.chains.push({ x: word.x, y: row.y, w: word.w, at: this.time + 0.12 });
       }
+    }
+
+    // Chain explosions help a plain ship, but not one that's already strong:
+    // off with two or more mirror ships, two or more twin shots, or both kinds.
+    canChain() {
+      const m = this.mirrors.length, s = this.spreads.length;
+      return m < 2 && s < 2 && !(m && s);
     }
 
     // A destroyed word bursts: its letters fly apart, with sparks and a small ring.
@@ -583,7 +592,7 @@
           const d = Math.hypot(nx - x, row.y - y);
           if (d > R) continue;
           if (d < 2) w.hp = 1; // the word it hit is destroyed outright
-          this.hitWord(row, w);
+          this.hitWord(row, w, false);
         }
       }
     }
