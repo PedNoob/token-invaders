@@ -15,7 +15,7 @@ A VS Code extension that turns your live Claude Code session into an arcade shoo
   | --- | --- |
   | **Twin shot** | extra angled shots for 15 s |
   | **Mirror ship** | a second ship that fires too, for 10 s |
-  | **Pong ball** | breaks words and boxes; keep it bouncing off your ship |
+  | **Pong ball** | smashes words and boxes with a small blast on every hit; keep it bouncing off your ship |
   | **Missiles** | explode on contact, for 5 s (your ship flashes) |
 
 - When Claude **asks for permission** or asks a question, the screen clears and a card shows it in Claude Code's own words. Answer in the game or in Claude Code; whichever comes first wins.

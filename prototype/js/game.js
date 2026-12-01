@@ -68,6 +68,7 @@
   }
   const BALL_SPEED = 270;
   const BALL_DAMAGE = 3; // shots' worth of damage per ball hit
+  const BALL_BLAST_RADIUS = 34; // each ball hit also gives everything this close one shot of damage
 
   class Game {
     constructor(canvas, hooks) {
@@ -497,14 +498,15 @@
       return clamp(x, 20, this.W - 20);
     }
 
-    catchPower(type, x) {
+    // `shipX`: the ship that caught it; `cap`: the capsule, where it touched.
+    catchPower(type, shipX, cap) {
       const p = POWERUPS[type];
       this.stats.powerups++;
       const color = this.theme[p.colorKey];
-      this.floaters.push({ x, y: this.ship.y - 30, text: p.name, color, age: 0 });
-      this.burst(x, this.ship.y, color, 16, 160);
+      this.floaters.push({ x: cap.x, y: this.ship.y - 30, text: p.name, color, age: 0 });
+      this.burst(cap.x, this.ship.y, color, 16, 160);
       if (type === 'ball') {
-        this.launchBall(x); // every ball caught adds another
+        this.launchBall(cap.x, shipX); // every ball caught adds another
         return;
       }
       if (type === 'spread') this.spreads.push(p.dur);
@@ -516,9 +518,37 @@
       }
     }
 
-    launchBall(x) {
-      const a = rand(-0.5, 0.5);
-      this.balls.push({ x, y: this.ship.y - 18, vx: Math.sin(a) * BALL_SPEED * this.sy, vy: -Math.cos(a) * BALL_SPEED * this.sy, r: 6, trail: [] });
+    // The caught capsule turns into the ball right where it touched the
+    // ship, and bounces off like any ball: where it hit sets the angle (see
+    // the paddle in updateBall), with a little nudge so a dead-centre catch
+    // doesn't go straight up.
+    launchBall(x, shipX) {
+      const r = 6;
+      const off = clamp((x - shipX) / 29, -1, 1);
+      const a = clamp(off + rand(-0.2, 0.2), -1, 1);
+      this.balls.push({ x, y: this.ship.y - 12 - r, vx: Math.sin(a) * BALL_SPEED * this.sy,
+        vy: -Math.cos(a) * BALL_SPEED * this.sy, r, trail: [] });
+    }
+
+    // The pong ball is explosive: around what it hit, every word and box
+    // within BALL_BLAST_RADIUS takes one shot of damage. Smaller than a
+    // missile's blast, and like it, never sets off chain explosions.
+    ballBlast(x, y, hitBox, hitWord) {
+      const R = BALL_BLAST_RADIUS, color = this.theme.accent;
+      this.booms.push({ x, y, age: 0, r: R, color, life: 0.3 });
+      this.burst(x, y, color, 14, 200);
+      for (const inv of this.invaders) {
+        if (inv === hitBox || inv.dead || inv.y < 0) continue;
+        const nx = clamp(x, inv.x, inv.x + inv.w), ny = clamp(y, inv.y, inv.y + inv.h);
+        if (Math.hypot(nx - x, ny - y) <= R) this.damageBox(inv, 1);
+      }
+      for (const row of this.rows) {
+        if (row.dead) continue;
+        for (const w of row.words) {
+          if (w === hitWord || !w.alive) continue;
+          if (Math.hypot(clamp(x, w.x, w.x + w.w) - x, row.y - y) <= R) this.hitWord(row, w, false);
+        }
+      }
     }
 
     updateBall(b, dt) {
@@ -535,7 +565,8 @@
       let hit = false;
       for (const inv of this.invaders) {
         if (!inv.dead && inv.y >= 0 && b.x + b.r > inv.x && b.x - b.r < inv.x + inv.w && b.y + b.r > inv.y && b.y - b.r < inv.y + inv.h) {
-          this.damageBox(inv, BALL_DAMAGE); bounce(inv.y, inv.y + inv.h); hit = true; break;
+          this.damageBox(inv, BALL_DAMAGE); bounce(inv.y, inv.y + inv.h); hit = true;
+          this.ballBlast(b.x, b.y, inv, null); break;
         }
       }
       if (!hit) {
@@ -546,6 +577,7 @@
           if (word) { // the ball hits hard: BALL_DAMAGE shots' worth
             for (let k = 0; k < BALL_DAMAGE && word.alive; k++) this.hitWord(row, word);
             bounce(row.y - half, row.y + half);
+            this.ballBlast(b.x, row.y, null, word);
             break;
           }
         }
@@ -742,7 +774,7 @@
         const by = this.shipXs().find(sx => Math.abs(c.x - sx) < c.r + 22 && Math.abs(c.y - this.ship.y) < c.r + 12);
         if (by != null) {
           c.dead = true;
-          this.catchPower(c.type, by);
+          this.catchPower(c.type, by, c);
         } else if (c.y > this.H + 20) c.dead = true;
       }
       this.capsules = this.capsules.filter(c => !c.dead);
