@@ -1,8 +1,8 @@
 /*
  * Token Invaders — VS Code extension.
  *
- * Shows the game (prototype/) in a webview: in the bottom panel by default, or
- * in an editor tab via "Token Invaders: Open in Editor". The extension host
+ * Shows the game (prototype/) in a webview in an editor tab of its own, locked
+ * group ("Token Invaders: Open", or the status bar button). The extension host
  * follows Claude Code's session logs (src/claude-logs.js) and forwards them to
  * the webview, which plays them. VS Code supplies the theme colours and fonts
  * to the webview as --vscode-* CSS variables, which the game already uses.
@@ -15,7 +15,7 @@ const crypto = require('crypto');
 const logs = require('./claude-logs');
 const hooks = require('./hook-setup');
 
-const VIEW_ID = 'tokenInvaders.game';
+const PANEL_TYPE = 'tokenInvaders.editor';
 // Game scripts, in load order. (The dev-only theme scripts aren't needed here.)
 const SCRIPTS = ['sample/sample-session.js', 'js/parser.js', 'js/session.js', 'js/game.js', 'js/main.js'];
 
@@ -23,8 +23,9 @@ function activate(context) {
   logs.trimEventsFile();
   checkHook(context);
   const media = vscode.Uri.joinPath(context.extensionUri, 'prototype');
+  const panelOptions = { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] };
 
-  // Wires one webview (panel view or editor tab) to the game and the log follower.
+  // Wires the game tab's webview to the game and the log follower.
   function attach(webview, onDispose) {
     webview.options = { enableScripts: true, localResourceRoots: [media] };
     webview.html = buildHtml(webview, media);
@@ -54,13 +55,44 @@ function activate(context) {
     onDispose(() => { closeStream(); sub.dispose(); views.delete(webview); });
   }
 
-  context.subscriptions.push(
-    vscode.window.registerWebviewViewProvider(VIEW_ID, {
-      resolveWebviewView(view) { attach(view.webview, fn => view.onDidDispose(fn)); },
-    }, { webviewOptions: { retainContextWhenHidden: true } }),
+  // The one game tab (null while closed).
+  let game = null;
+  function adopt(panel) {
+    game = panel;
+    panel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'resources', 'ship.svg');
+    attach(panel.webview, fn => panel.onDidDispose(() => { if (game === panel) game = null; fn(); }));
+  }
 
-    vscode.commands.registerCommand('tokenInvaders.open', () => {
-      vscode.commands.executeCommand(`${VIEW_ID}.focus`);
+  // A status bar button, so the game is one click away.
+  const button = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+  button.text = '$(rocket) Token Invaders';
+  button.tooltip = 'Open Token Invaders';
+  button.command = 'tokenInvaders.open';
+  button.show();
+
+  context.subscriptions.push(
+    button,
+
+    // Opens the game in an editor tab of its own group, locked; if it's
+    // already open, shows it.
+    vscode.commands.registerCommand('tokenInvaders.open', async () => {
+      if (game) return game.reveal(game.viewColumn);
+      const prev = vscode.window.activeTextEditor;
+      const groups = vscode.window.tabGroups.all;
+      // A column past the last one makes a new group (column 1 if nothing is open).
+      const column = groups.some(g => g.tabs.length) ? Math.max(...groups.map(g => g.viewColumn)) + 1 : vscode.ViewColumn.One;
+      const panel = vscode.window.createWebviewPanel(PANEL_TYPE, 'Token Invaders',
+        { viewColumn: column, preserveFocus: false }, panelOptions);
+      adopt(panel);
+      await lockGameGroup(panel, prev);
+    }),
+
+    // After a reload, VS Code brings the game tab back (in its locked group).
+    vscode.window.registerWebviewPanelSerializer(PANEL_TYPE, {
+      async deserializeWebviewPanel(panel) {
+        if (game) return panel.dispose();
+        adopt(panel);
+      },
     }),
 
     vscode.commands.registerCommand('tokenInvaders.setupHook', () => setupHook()),
@@ -71,22 +103,14 @@ function activate(context) {
         ? 'Token Invaders: removed the hook from Claude Code’s settings. Restart Claude Code to finish.'
         : 'Token Invaders: the hook wasn’t set up.');
     }),
-
-    vscode.commands.registerCommand('tokenInvaders.openInEditor', async () => {
-      const prev = vscode.window.activeTextEditor;
-      const panel = vscode.window.createWebviewPanel('tokenInvaders.editor', 'Token Invaders',
-        { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false },
-        { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] });
-      attach(panel.webview, fn => panel.onDidDispose(fn));
-      await lockGameGroup(panel, prev);
-    }),
   );
 }
 
 // Lock the game's editor group, so other editors (like the diffs Claude Code
 // opens for file edits) open elsewhere instead of covering the game. Only when
-// the game is alone in its group, so your own tabs are never locked. Then
-// hand focus back to the editor you were in.
+// the game is alone in its group, so your own tabs are never locked (it opens
+// in a new group, so it normally is). Then hand focus back to the editor you
+// were in.
 async function lockGameGroup(panel, prev) {
   try {
     const group = vscode.window.tabGroups.all.find(g => g.viewColumn === panel.viewColumn);

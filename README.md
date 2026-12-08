@@ -28,7 +28,7 @@ A VS Code extension that turns your live Claude Code session into an arcade shoo
 You need VS Code (or a fork such as Cursor) and [Claude Code](https://claude.com/claude-code).
 
 1. Download the `.vsix` file from the [latest release](https://github.com/PedNoob/token-invaders/releases/latest) and run **Extensions: Install from VSIX…** in VS Code. Updates aren't automatic this way: install a newer release the same way when one comes out.
-2. Open the **Token Invaders** tab in the bottom panel, or run **Token Invaders: Open in Editor**.
+2. Click **🚀 Token Invaders** in the status bar, or run **Token Invaders: Open**. The game opens in an editor tab of its own.
 3. When it offers to show Claude Code's prompts in the game, click **Set up**, then **Reload Window**. You can also use the **Set up prompts** button in the game's header.
 4. Use Claude Code as usual. The game follows your most recently active session.
 
@@ -57,7 +57,7 @@ To set it up by hand, add this to `~/.claude/settings.json`, using full paths:
 }
 ```
 
-**Tip:** in an editor tab, the game's editor group is locked, so the diffs Claude Code opens go to another group instead of covering the game.
+**Tip:** the game's editor group is locked, so the diffs Claude Code opens go to another group instead of covering the game. It comes back after a window reload.
 
 ## Development
 

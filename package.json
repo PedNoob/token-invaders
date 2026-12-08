@@ -2,7 +2,7 @@
   "name": "token-invaders",
   "displayName": "Token Invaders",
   "description": "An arcade game that turns your live Claude Code session into falling words to shoot, so you keep an eye on what the agent is doing.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "pednoob",
   "icon": "resources/icon.png",
   "preview": true,
@@ -26,34 +26,15 @@
     "agent"
   ],
   "main": "./src/extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onWebviewPanel:tokenInvaders.editor"
+  ],
   "contributes": {
-    "viewsContainers": {
-      "panel": [
-        {
-          "id": "tokenInvaders",
-          "title": "Token Invaders",
-          "icon": "resources/ship.svg"
-        }
-      ]
-    },
-    "views": {
-      "tokenInvaders": [
-        {
-          "type": "webview",
-          "id": "tokenInvaders.game",
-          "name": "Token Invaders"
-        }
-      ]
-    },
     "commands": [
       {
         "command": "tokenInvaders.open",
         "title": "Open",
-        "category": "Token Invaders"
-      },
-      {
-        "command": "tokenInvaders.openInEditor",
-        "title": "Open in Editor",
         "category": "Token Invaders"
       },
       {
