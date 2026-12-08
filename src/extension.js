@@ -132,11 +132,11 @@ function checkHook(context) {
 }
 
 async function setupHook({ quiet = false } = {}) {
-  // Node.js if you have it, else VS Code's own runtime.
-  const node = (await hooks.findNode()) || (await hooks.electronRunner(process.execPath));
+  // The hook runs on Node.js.
+  const node = await hooks.findNode();
   if (!node) {
-    vscode.window.showWarningMessage('Token Invaders: couldn’t find a way to run the hook. ' +
-      'Install Node.js (nodejs.org), then run “Token Invaders: Set Up Claude Code Hook”.');
+    vscode.window.showWarningMessage('Token Invaders: the prompts need Node.js, and it wasn’t found. ' +
+      'Install it (nodejs.org), then run “Token Invaders: Set Up Claude Code Hook”.');
     return;
   }
   try {

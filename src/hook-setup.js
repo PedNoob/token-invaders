@@ -47,18 +47,10 @@ function installScript() {
   fs.writeFileSync(hookPath(), src);
 }
 
-async function works(node, env) {
+async function works(node) {
   const out = await run(node, ['-e', 'process.stdout.write(process.version)'],
-    { timeout: 5000, env: { ...process.env, ...env } });
+    { timeout: 5000 });
   return !!out && /^v\d+/.test(out.trim());
-}
-
-// No Node.js installed: VS Code's own runtime can run the hook instead
-// (ELECTRON_RUN_AS_NODE makes it behave like node). `exe` is the extension
-// host's process.execPath. Returns a runner for install(), or null.
-async function electronRunner(exe) {
-  if (!exe || !fs.existsSync(exe)) return null;
-  return (await works(exe, { ELECTRON_RUN_AS_NODE: '1' })) ? { exe, electron: true } : null;
 }
 
 // Full path to a working node: from PATH, your login shell (VS Code started
@@ -84,10 +76,7 @@ async function findNode() {
   return null;
 }
 
-// `runner`: a node path, or { exe, electron: true } from electronRunner().
-const commandFor = runner => typeof runner === 'string'
-  ? `"${runner}" "${hookPath()}"`
-  : `ELECTRON_RUN_AS_NODE=1 "${runner.exe}" "${hookPath()}"`;
+const commandFor = node => `"${node}" "${hookPath()}"`;
 
 // Settings as an object; {} if the file doesn't exist. Throws if it isn't
 // valid JSON, so we never overwrite a file we couldn't read.
@@ -137,14 +126,14 @@ function status() {
   }
   if (!cmds.length) return 'missing';
   const good = cmds.some(c => {
-    const m = c.match(/^(?:ELECTRON_RUN_AS_NODE=1 )?"([^"]+)" "([^"]+)"$/);
+    const m = c.match(/^"([^"]+)" "([^"]+)"$/);
     return m && m[2] === hookPath() && fs.existsSync(m[1]);
   });
   return good && cmds.length === 1 ? 'installed' : 'outdated';
 }
 
-// Adds (or refreshes) our hook. `node`: a node path, or a runner from
-// electronRunner(). Returns the command it set up.
+// Adds (or refreshes) our hook. `node`: the full path to node. Returns the
+// command it set up.
 function install(node) {
   const s = readSettings();
   installScript();
@@ -169,4 +158,4 @@ function uninstall({ removeAll = false } = {}) {
   return changed;
 }
 
-module.exports = { hookPath, settingsPath, installScript, findNode, electronRunner, status, install, uninstall };
+module.exports = { hookPath, settingsPath, installScript, findNode, status, install, uninstall };
