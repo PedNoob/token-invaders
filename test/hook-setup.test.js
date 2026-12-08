@@ -63,3 +63,9 @@ test('a settings file that is not valid JSON is never overwritten', () => withHo
   assert.throws(() => hooks.install(process.execPath));
   assert.strictEqual(fs.readFileSync(hooks.settingsPath(), 'utf8'), '{ "model": "opus", // comment\n}');
 }));
+
+test('without Node.js, the hook can run on VS Code’s own runtime', () => withHome(() => {
+  const cmd = hooks.install({ exe: process.execPath, electron: true });
+  assert.ok(cmd.startsWith('ELECTRON_RUN_AS_NODE=1 "'));
+  assert.strictEqual(hooks.status(), 'installed');
+}));
