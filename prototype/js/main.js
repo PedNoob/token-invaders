@@ -514,6 +514,9 @@
       session.tick(clock);
       game.update(dt);
     }
+    // Claude finished: its final message stops halfway down the screen and
+    // waits to be read and shot (see textFloor in game.js).
+    game.textFloor = pendingDone && !banner ? 0.5 : null;
     // Claude finished: wait until every word has been shot or reached the
     // bottom, so the whole final message is seen in the game first.
     if (pendingDone && !banner && !game.textQueue.length && !game.rows.length) {

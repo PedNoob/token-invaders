@@ -102,6 +102,7 @@
     reset() {
       this.invaders = [];
       this.rows = [];
+      this.textFloor = null; // see update(): where Claude's final message stops
       this.textQueue = [];
       this.bullets = [];
       this.particles = [];
@@ -702,11 +703,20 @@
           if (startY >= first - 2 * this.lh) this.spawnBlock(startY);
         }
       }
+      // Slow enough to read; faster while more text is waiting, to keep up.
       const backlog = this.textQueue.length;
-      const travel = backlog > 3 ? 6 : backlog > 0 ? 9 : 15; // seconds top → danger line
-      const rowVy = this.dangerY / travel;
+      const travel = backlog > 3 ? 8 : backlog > 0 ? 12 : 20; // seconds top → danger line
+      // With textFloor set (Claude is done), the final message stops once its
+      // lowest line reaches that fraction of the way down, and waits for you:
+      // shoot the lowest line and the rest move down, letting new lines in.
+      let step = this.dangerY / travel * dt;
+      if (this.textFloor != null) {
+        let lowest = -Infinity;
+        for (const r of this.rows) if (!r.dead) lowest = Math.max(lowest, r.y);
+        step = clamp(this.dangerY * this.textFloor - lowest, 0, step);
+      }
       for (const row of this.rows) {
-        row.y += rowVy * dt;
+        row.y += step;
         if (row.y + this.lh * 0.4 >= this.dangerY) {
           this.stats.wordsLost += row.words.filter(w => w.alive).length;
           this.explodeRow(row, this.theme.dim);
