@@ -31,7 +31,12 @@ You need VS Code (or a fork such as Cursor or VSCodium) and [Claude Code](https:
 
 1. Install the extension:
    - **Cursor, VSCodium, Windsurf and other forks:** search for **Token Invaders** in the Extensions view (it's on [Open VSX](https://open-vsx.org/extension/pednoob/token-invaders)).
-   - **VS Code:** download the `.vsix` file from the [latest release](https://github.com/PedNoob/token-invaders/releases/latest) and run **Extensions: Install from VSIX…**. Updates aren't automatic this way: install a newer release the same way when one comes out.
+   - **VS Code:**
+     1. Open the [latest release](https://github.com/PedNoob/token-invaders/releases/latest) and, under **Assets**, download `token-invaders-<version>.vsix`. Don't unzip it.
+     2. In VS Code, open the **Extensions** view (the squares icon on the left, or ⇧⌘X / Ctrl+Shift+X).
+     3. Click **⋯** at the top of that view → **Install from VSIX…**, and pick the file you downloaded.
+
+     Updates aren't automatic: to update, install a newer release the same way.
 2. Click **🚀 Token Invaders** in the status bar, or run **Token Invaders: Open**. The game opens in an editor tab of its own.
 3. When it offers to show Claude Code's prompts in the game, click **Set up**, then **Reload Window**. You can also use the **Set up prompts** button in the game's header.
 4. Use Claude Code as usual. The game follows your most recently active session.
