@@ -29,6 +29,8 @@ A VS Code extension that turns your live Claude Code session into an arcade shoo
 
 You need VS Code (or a fork such as Cursor or VSCodium) and [Claude Code](https://claude.com/claude-code).
 
+It works only with Claude Code, in the terminal or its VS Code extension. Other assistants, such as GitHub Copilot or Cursor's agent, aren't supported, even with a Claude model: the game reads Claude Code's own session logs.
+
 1. Install the extension:
    - **Cursor, VSCodium, Windsurf and other forks:** search for **Token Invaders** in the Extensions view (it's on [Open VSX](https://open-vsx.org/extension/pednoob/token-invaders)).
    - **VS Code:**
