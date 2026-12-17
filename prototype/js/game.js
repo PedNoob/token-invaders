@@ -53,6 +53,14 @@
   };
   const MISSILE_RADIUS = 42; // words this close to the impact are cracked (one more hit kills)
   const BULLET_R = 4.6; // bullet dot radius; hits count anywhere the dot touches
+  // Short words are hard to hit, so they count as at least this many
+  // characters wide: a one-character word reaches one character out on
+  // each side, a two-character one half a character.
+  const SHORT_WORD_REACH = 3;
+  function shortWordPad(w) {
+    const cw = w.w / Math.max(1, [...w.text].length);
+    return Math.max(0, (SHORT_WORD_REACH * cw - w.w) / 2);
+  }
   const CHAIN_CHANCE = 0.2; // a destroyed word sometimes blows up its neighbours too (see canChain)
   const CHAIN_RADIUS = 38;  // px from the word's edge
   const BOX_HP = 6; // hits a tool box takes (a ball hit counts as BALL_DAMAGE)
@@ -815,7 +823,10 @@
         if (b.dead) continue;
         for (const row of this.rows) {
           if (row.dead || b.y - BULLET_R > row.y + half || b.y + BULLET_R < row.y - half) continue;
-          const word = row.words.find(w => w.alive && !b.hits.has(w) && b.x + BULLET_R + 1 >= w.x && b.x - BULLET_R - 1 <= w.x + w.w);
+          // A shot that touches a word hits it; one that just misses a
+          // short word (like ✻ or a) still does (see SHORT_WORD_REACH).
+          const reach = (w, pad) => w.alive && !b.hits.has(w) && b.x + BULLET_R + 1 + pad >= w.x && b.x - BULLET_R - 1 - pad <= w.x + w.w;
+          const word = row.words.find(w => reach(w, 0)) || row.words.find(w => reach(w, shortWordPad(w)));
           if (word) {
             b.dead = true;
             if (b.missile) this.explode(b.x, row.y); else this.hitWord(row, word);
