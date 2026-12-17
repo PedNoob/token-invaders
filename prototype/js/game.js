@@ -780,7 +780,7 @@
             this.bullets.push({ x: sx, y: this.ship.y - 12, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, hits: new Set(), missile });
           }
         }
-        this.fireTimer = inp.autofire && !inp.fire ? 0.18 : 0.13;
+        this.fireTimer = inp.autofire && !inp.fire ? 0.18 : 0.07;
       }
       for (const b of this.bullets) { b.x += b.vx * dt; b.y += b.vy * dt; }
 
