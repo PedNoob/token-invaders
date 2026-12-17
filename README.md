@@ -8,6 +8,8 @@ A VS Code extension that turns your live Claude Code session into an arcade shoo
 
 *An unofficial fan project: not made by, affiliated with or endorsed by Anthropic.*
 
+![Token Invaders in VS Code, next to the Claude Code panel: the same commands fall in the game as boxes and text](docs/screenshot.png)
+
 ## How it plays
 
 - Claude's **text** falls as rows of words in reading order. Longer words take more shots. **Score = words destroyed**; there's no health and no way to lose.
