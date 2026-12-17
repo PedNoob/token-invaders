@@ -259,7 +259,9 @@
       targets.forEach((t, i) => this.wipeQueue.push({ ...t, at: this.time + 0.15 + i * 0.06 }));
     }
 
-    blast() {
+    // colors: the two shockwave colours (an alert by default).
+    blast(colors) {
+      const [c1, c2] = colors || [this.theme.write, this.theme.error];
       this.frozen = true;
       this.bullets = [];
       this.spawnQueue = [];
@@ -269,8 +271,8 @@
       const cx = this.W / 2, cy = this.H / 2; // centre of the request card
       this.shake = 0.7;
       this.whiteFlash = 1;
-      this.shockwaves.push({ x: cx, y: cy, r: 0, age: 0, color: this.theme.write });
-      this.shockwaves.push({ x: cx, y: cy, r: 0, age: -0.12, color: this.theme.error });
+      this.shockwaves.push({ x: cx, y: cy, r: 0, age: 0, color: c1 });
+      this.shockwaves.push({ x: cx, y: cy, r: 0, age: -0.12, color: c2 });
       const ctx = this.ctx;
       const fling = (ch, x, y, color, font) => {
         if (this.glyphs.length > 900) return;
@@ -308,10 +310,18 @@
         }
         this.burst(inv.x + inv.w / 2, inv.y + inv.h / 2, color, 24, 420);
       }
-      this.burst(cx, cy, this.theme.write, 60, 700);
+      this.burst(cx, cy, c1, 60, 700);
       this.rows = [];
       this.invaders = [];
       this.capsules = [];
+    }
+
+    // You sent Claude a new message: whatever is left of the last reply (read
+    // already) is blown away at once, and play carries on.
+    sweep() {
+      if (!this.rows.length && !this.invaders.length && !this.textQueue.length && !this.wipeQueue.length) return;
+      this.blast([this.theme.accent, this.theme.fg]);
+      this.resume();
     }
 
     // A fresh start for a new round: drop every power-up, ball and falling drop.

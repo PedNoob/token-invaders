@@ -66,7 +66,7 @@
       case 'resolved': game.resolve(e.id); startThinking(e.ts); break;
       case 'meta': onUsage(e.ev); break;
       case 'backdrop':
-        if (e.ev.kind === 'prompt') { startThinking(e.ev.ts); game.clearPowers(); } // new message from you: start fresh
+        if (e.ev.kind === 'prompt') { startThinking(e.ev.ts); game.sweep(); game.clearPowers(); } // new message from you: start fresh
         else thinkingSince = null;
         game.addText(e.ev);
         if (e.ev.kind === 'reasoning' && e.ev.style === 'text') { lastText = e.ev.text; lastSaid = lastSentence(e.ev.text); }

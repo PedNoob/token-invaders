@@ -21,7 +21,7 @@ A VS Code extension that turns your live Claude Code session into an arcade shoo
   | **Missiles** | explode on contact, for 5 s (your ship flashes) |
 
 - When Claude **asks for permission** or asks a question, the screen clears and a card shows it in Claude Code's own words. Answer in the game or in Claude Code; whichever comes first wins.
-- When Claude **finishes**, a green note says so right away, and its final message stays on screen once it has played out.
+- When Claude **finishes**, a green note says so right away, and its final message stops halfway down and waits for you to read and shoot it. Send Claude a new message and whatever is left of the last reply breaks apart at once.
 - ← → or A/D to move. It fires on its own; hold Space to fire faster. P pauses.
 - **⟲ Last round** replays your last exchange; **Sample** plays a built-in session.
 
