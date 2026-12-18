@@ -1225,6 +1225,7 @@
       // Auto-fire stopped because you're away: a quiet hint by the ship.
       if (this.dozing && !this.frozen && this.hasTargets()) {
         ctx.font = `${fs - 1}px ${t.font}`;
+        ctx.textAlign = 'center'; // set here: earlier drawing may leave it 'left'
         ctx.fillStyle = t.dim;
         ctx.globalAlpha = 0.5 + 0.3 * Math.sin(this.time * 3);
         ctx.fillText('move to fire', this.ship.x, this.ship.y - 30);
