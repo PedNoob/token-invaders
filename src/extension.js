@@ -42,7 +42,7 @@ function activate(context) {
       } else if (msg.type === 'close' && msg.id === streamId) {
         closeStream();
       } else if (msg.type === 'hookStatus') {
-        webview.postMessage({ type: 'hook', status: hooks.status() });
+        webview.postMessage({ type: 'hook', status: hookStatus() });
       } else if (msg.type === 'setupHook') {
         setupHook();
       } else if (msg.type === 'alive') {
@@ -128,15 +128,35 @@ async function lockGameGroup(panel, prev) {
 const ASKED = 'tokenInvaders.hookOffered';
 const views = new Set(); // open game webviews, told when the hook is set up or removed
 
+// Claude Code keeps its settings in ~/.claude: no folder, no Claude Code yet.
+const claudeInstalled = () => fs.existsSync(path.dirname(hooks.settingsPath()));
+
+// 'installed', 'outdated', 'missing', or 'no-claude' (Claude Code isn't
+// installed, so there's nothing to set up yet).
+function hookStatus() {
+  if (!claudeInstalled()) return 'no-claude';
+  try { return hooks.status(); } catch (_) { return 'missing'; }
+}
+
 // The game shows a "Set up prompts" button while the hook isn't set up.
 function broadcastHook() {
-  let status = 'missing';
-  try { status = hooks.status(); } catch (_) {}
+  const status = hookStatus();
   for (const w of views) w.postMessage({ type: 'hook', status });
 }
 
-// On start: keep an installed hook current; otherwise offer it once.
+// On start: keep an installed hook current; otherwise offer it once. Without
+// Claude Code there's nothing to offer yet: wait until it's installed.
 function checkHook(context) {
+  if (!claudeInstalled()) {
+    const timer = setInterval(() => {
+      if (!claudeInstalled()) return;
+      clearInterval(timer);
+      broadcastHook();
+      checkHook(context);
+    }, 5000);
+    context.subscriptions.push({ dispose: () => clearInterval(timer) });
+    return;
+  }
   try {
     const st = hooks.status();
     if (st === 'installed') return hooks.installScript();

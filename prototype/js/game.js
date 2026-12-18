@@ -1247,7 +1247,9 @@
         ctx.font = `${fs - 1}px ${t.font}`;
         ctx.fillStyle = t.dim;
         ctx.globalAlpha = 0.85;
-        ctx.fillText(overlayText, W / 2, H * 0.5);
+        ctx.textAlign = 'center';
+        const lines = overlayText.split('\n'); // several lines, centred as a block
+        lines.forEach((l, i) => ctx.fillText(l, W / 2, H * 0.5 + (i - (lines.length - 1) / 2) * this.lh));
         ctx.globalAlpha = 1;
       }
 

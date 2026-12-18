@@ -440,7 +440,7 @@
   }
   // In VS Code: a "Set up prompts" button while the hook isn't set up.
   if (window.TI_HOST && window.TI_HOST.hookStatus) {
-    window.TI_HOST.onHook = status => { $('btn-hook').hidden = status === 'installed'; };
+    window.TI_HOST.onHook = status => { $('btn-hook').hidden = status === 'installed' || status === 'no-claude'; };
     $('btn-hook').addEventListener('click', () => window.TI_HOST.setupHook());
     window.TI_HOST.hookStatus();
   }
@@ -564,6 +564,8 @@
     game.notice = pendingDone && !banner ? '✓ Claude is done · final message' : '';
     let overlay = '';
     if (paused) overlay = 'Paused';
+    // No Claude Code session found yet (e.g. Claude Code isn't installed).
+    else if (!banner && !live && sourceName === 'no live session') overlay = 'Waiting for Claude Code…\nStart a session and the game connects by itself.\nMeanwhile, try Sample.';
     else if (!banner && game.isEmpty() && session.isIdle(clock)) overlay = live ? 'Waiting for Claude…' : 'Agent idle · nothing to shoot';
     game.input.idle = !paused && !banner && game.isEmpty() && session.isIdle(clock);
     game.draw(overlay);
