@@ -69,6 +69,9 @@
   const MAX_GLYPHS = 500, MAX_GLYPHS_WORD = 350, CROWD_GLYPHS = 220;
   // The ship kicks resting letters out of its way as it moves through them.
   const KICK_REACH = 24; // px either side of a ship
+  // Auto-fire stops once you haven't moved the ship (or held Space) for this
+  // long, e.g. while you're in another window; moving starts it again.
+  const AUTOFIRE_IDLE = 5;
   const CHAIN_CHANCE = 0.2; // a destroyed word sometimes blows up its neighbours too (see canChain)
   const CHAIN_RADIUS = 38;  // px from the word's edge
   const BOX_HP = 6; // hits a tool box takes (a ball hit counts as BALL_DAMAGE)
@@ -144,6 +147,7 @@
       this.spawnTimer = 0;
       this.fireTimer = 0;
       this.time = 0;
+      this.lastControl = 0; // when you last moved the ship or held Space
       this.ship.x = this.W / 2;
     }
 
@@ -842,10 +846,12 @@
 
       // Fire.
       this.fireTimer -= dt;
+      if (dir || Math.abs(this.shipVx) > 1 || inp.fire) this.lastControl = this.time;
+      this.dozing = inp.autofire && this.time - this.lastControl >= AUTOFIRE_IDLE; // see AUTOFIRE_IDLE
       // Auto-fire only while there's something on screen to hit, so the ship
       // goes quiet while Claude is waiting for your next message.
       // While Claude is idle (input.idle, set by the page) the ship never fires.
-      if (!inp.idle && (inp.fire || (inp.autofire && this.hasTargets())) && this.fireTimer <= 0) {
+      if (!inp.idle && (inp.fire || (inp.autofire && !this.dozing && this.hasTargets())) && this.fireTimer <= 0) {
         const angles = spreadAngles(this.spreads.length);
         for (const sx of this.shipXs()) {
           for (const a of angles) {
@@ -1214,6 +1220,15 @@
         ctx.fillText(this.status, 12, 12);
         ctx.globalAlpha = 1;
         ctx.textAlign = 'center';
+      }
+
+      // Auto-fire stopped because you're away: a quiet hint by the ship.
+      if (this.dozing && !this.frozen && this.hasTargets()) {
+        ctx.font = `${fs - 1}px ${t.font}`;
+        ctx.fillStyle = t.dim;
+        ctx.globalAlpha = 0.5 + 0.3 * Math.sin(this.time * 3);
+        ctx.fillText('move to fire', this.ship.x, this.ship.y - 30);
+        ctx.globalAlpha = 1;
       }
 
       // A steady note, top right (e.g. "✓ Claude is done · final message").

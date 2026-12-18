@@ -68,3 +68,27 @@ test('a direct hit on a word beats a near miss on a short one', () => {
   // In the gap but nearer "a", out of reach of "long": "a" is hit.
   assert.deepStrictEqual(shootRow(['long', 'a'], 146.5), { long: 'alive', a: 'hit' });
 });
+
+test('auto-fire stops after 5 s without moving, and starts again on a move', () => {
+  const game = loadGame();
+  const word = { text: 'target', w: 60, alive: true, hp: 99, maxHp: 99, crack: 0, x: 100 };
+  game.input.autofire = true;
+  const shots = seconds => {
+    let n = 0;
+    for (let t = 0; t < seconds; t += 0.05) {
+      // Keep one word on screen, high up, so there's always something to hit.
+      game.rows = [{ block: { space: CHAR, style: 'text' }, style: 'text', y: 100, born: 0, words: [word] }];
+      game.textQueue = [];
+      const before = game.bullets.length;
+      game.update(0.05);
+      n += Math.max(0, game.bullets.length - before);
+      game.bullets = [];
+    }
+    return n;
+  };
+  assert.ok(shots(4) > 0, 'fires at first');
+  shots(2); // past 5 s without moving
+  assert.strictEqual(shots(3), 0, 'quiet after 5 s idle');
+  game.input.right = true;
+  assert.ok(shots(0.5) > 0, 'fires again once the ship moves');
+});
