@@ -8,7 +8,7 @@ A VS Code extension that turns your live Claude Code session into an arcade shoo
 
 *An unofficial fan project: not made by, affiliated with or endorsed by Anthropic.*
 
-![Token Invaders in VS Code, next to the Claude Code panel: the same commands fall in the game as boxes and text](docs/screenshot.png)
+<img src="docs/screenshot.png" width="560" alt="Token Invaders in VS Code, next to the Claude Code panel: the same commands fall in the game as boxes and text">
 
 ## How it plays
 
