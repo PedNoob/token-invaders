@@ -61,6 +61,14 @@
     const cw = w.w / Math.max(1, [...w.text].length);
     return Math.max(0, (SHORT_WORD_REACH * cw - w.w) / 2);
   }
+  // Shattered letters that land rest on the floor this long, then fade out.
+  const GROUND_STAY = 1.2, GROUND_FADE = 0.6;
+  // Flying letters on screen at most (a blast stops adding them here, a
+  // broken word at MAX_GLYPHS_WORD). Past CROWD_GLYPHS, the oldest letters
+  // on the floor start fading early, so a busy board stays light.
+  const MAX_GLYPHS = 500, MAX_GLYPHS_WORD = 350, CROWD_GLYPHS = 220;
+  // The ship kicks resting letters out of its way as it moves through them.
+  const KICK_REACH = 24; // px either side of a ship
   const CHAIN_CHANCE = 0.2; // a destroyed word sometimes blows up its neighbours too (see canChain)
   const CHAIN_RADIUS = 38;  // px from the word's edge
   const BOX_HP = 6; // hits a tool box takes (a ball hit counts as BALL_DAMAGE)
@@ -86,6 +94,7 @@
       this.input = { left: false, right: false, fire: false, targetX: null, autofire: false, idle: false };
       this.readTheme();
       this.ship = { x: 0, y: 0 };
+      this.shipVx = 0;
       this.resize();
       this.reset();
     }
@@ -283,7 +292,7 @@
       this.shockwaves.push({ x: cx, y: cy, r: 0, age: -0.12, color: c2 });
       const ctx = this.ctx;
       const fling = (ch, x, y, color, font) => {
-        if (this.glyphs.length > 900) return;
+        if (this.glyphs.length > MAX_GLYPHS) return;
         const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
         const s = rand(380, 900) * (0.6 + 0.4 * Math.min(1, 300 / d));
         this.glyphs.push({
@@ -454,7 +463,7 @@
       let x = word.x;
       for (const ch of word.text) {
         const cw = ctx.measureText(ch).width;
-        if (this.glyphs.length < 600) {
+        if (this.glyphs.length < MAX_GLYPHS_WORD) {
           const dx = x + cw / 2 - cx;
           this.glyphs.push({
             ch, x: x + cw / 2, y, font, color,
@@ -668,23 +677,85 @@
       // Flying letters. A shattered word's letters (fall) drop all the way to
       // the bottom, land with a little bounce, slide to a stop and fade there.
       const floor = this.H - 6;
+      // Slow-downs tuned per frame at 60 fps, made per second so they're the
+      // same at any frame rate (a 120 Hz screen runs two shorter frames).
+      const k = dt * 60, air = Math.pow(0.985, k), floorX = Math.pow(0.85, k), floorR = Math.pow(0.8, k);
       for (const g of this.glyphs) {
         g.age += dt; g.x += g.vx * dt; g.y += g.vy * dt; g.vy += 520 * dt;
-        g.vx *= 0.985; g.rot += g.vr * dt;
+        g.vx *= air; g.rot += g.vr * dt;
         if (g.fall && (g.x < 4 || g.x > this.W - 4)) { g.x = clamp(g.x, 4, this.W - 4); g.vx = -g.vx * 0.5; }
         if (g.fall && g.y >= floor) {
           g.y = floor;
-          if (g.landed == null) { g.landed = g.age; g.vy = -Math.abs(g.vy) * 0.3; g.vr *= 0.3; }
-          else { g.vy = 0; g.vx *= 0.85; g.vr *= 0.8; }
+          if (g.landed == null) {
+            // Each letter bounces back differently: some barely, some a hop.
+            g.landed = g.age; g.fadeAt = g.age + GROUND_STAY;
+            g.vy = -Math.abs(g.vy) * rand(0.08, 0.45); g.vx += rand(-25, 25); g.vr *= rand(0.1, 0.6);
+          }
+          else { g.vy = 0; g.vx *= floorX; g.vr *= floorR; }
+        }
+        // Letters falling onto a ship bounce off its slanted sides, thrown
+        // away from its centre (the ship is a triangle: tip 12 px above
+        // ship.y, 21 px either side at its base, 6 px below).
+        if (g.fall && g.vy > 0) {
+          const top = this.ship.y - 12, base = this.ship.y + 6;
+          if (g.y > top && g.y < base) {
+            for (const sx of this.shipXs()) {
+              const dx = g.x - sx, halfW = 21 * (g.y - top) / (base - top) + 3;
+              if (Math.abs(dx) > halfW) continue;
+              const away = Math.sign(dx) || (Math.random() < 0.5 ? -1 : 1);
+              g.x = sx + away * halfW;
+              g.vx = away * rand(200, 380) + this.shipVx * 0.6;
+              g.vy = -Math.abs(g.vy) * rand(0.5, 0.9) - rand(80, 180);
+              g.vr = away * rand(10, 24);
+              break;
+            }
+          }
+        }
+        // A falling letter that meets a shot is knocked up and aside, once:
+        // after that, shots pass through it (and the shot flies on).
+        if (g.fall && g.landed == null && !g.shot) {
+          for (const b of this.bullets) {
+            if (b.dead || Math.abs(b.x - g.x) > BULLET_R + 5 || Math.abs(b.y - g.y) > BULLET_R + 7) continue;
+            const side = Math.sign(g.x - b.x) || (Math.random() < 0.5 ? -1 : 1);
+            g.shot = true;
+            g.vx = side * rand(150, 300) + b.vx * 0.3;
+            g.vy = -Math.abs(g.vy) * rand(0.15, 0.35) - rand(20, 70); // a small pop up
+            g.vr = side * rand(8, 20);
+            break;
+          }
+        }
+        // A moving ship kicks resting letters aside and up; a kicked letter
+        // rests a while longer.
+        if (g.fall && !this.frozen && g.landed != null && g.y >= floor - 3 && Math.abs(this.shipVx) > 40) {
+          for (const sx of this.shipXs()) {
+            const dx = g.x - sx;
+            if (Math.abs(dx) > KICK_REACH) continue;
+            const away = Math.sign(dx) || Math.sign(this.shipVx);
+            g.vx = this.shipVx * 0.6 + away * rand(40, 120);
+            g.vy = -rand(70, 150) * Math.min(1, Math.abs(this.shipVx) / 400 + 0.4);
+            g.vr = rand(-12, 12);
+            g.y = floor - 1;
+            g.landed = g.age;
+            g.fadeAt = g.age + GROUND_STAY;
+            break;
+          }
         }
       }
+      // Too many on screen: the oldest resting letters start fading now.
+      let active = 0;
+      for (const g of this.glyphs) if (!(g.fadeAt != null && g.age >= g.fadeAt)) active++;
+      for (const g of this.glyphs) {
+        if (active <= CROWD_GLYPHS) break;
+        if (g.fall && g.fadeAt != null && g.age < g.fadeAt) { g.fadeAt = g.age; active--; }
+      }
       this.glyphs = this.glyphs.filter(g => g.fall
-        ? !(g.landed != null && g.age - g.landed > 1.4)
+        ? !(g.fadeAt != null && g.age > g.fadeAt + GROUND_FADE)
         : g.age < g.life && g.y < this.H + 40);
 
       // Effects run even while frozen.
+      const drag = Math.pow(0.97, dt * 60);
       for (const p of this.particles) {
-        p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.97; p.vy *= 0.97;
+        p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= drag; p.vy *= drag;
       }
       this.particles = this.particles.filter(p => p.age < p.life);
       for (const f of this.floaters) { f.age += dt; f.y -= 28 * dt; }
@@ -757,7 +828,9 @@
         dir = Math.abs(dx) < 2 ? 0 : Math.sign(dx);
         speed = Math.min(820 * this.sx, Math.abs(dx) * 14);
       }
+      const prevX = this.ship.x;
       this.ship.x = clamp(this.ship.x + dir * speed * dt, 20, this.W - 20);
+      this.shipVx = dt > 0 ? (this.ship.x - prevX) / dt : 0; // kicks letters on the floor
 
       // Power-up timers.
       for (let i = 0; i < this.spreads.length; i++) this.spreads[i] -= dt;
@@ -1119,8 +1192,8 @@
       let lastFont = null;
       for (const g of this.glyphs) {
         // Shattered letters are drawn dimmer than the word was; once landed
-        // they rest a moment, then fade over 0.8 s.
-        ctx.globalAlpha = g.fall ? 0.5 * (g.landed != null ? clamp(1 - (g.age - g.landed - 0.6) / 0.8, 0, 1) : 1) : 1 - g.age / g.life;
+        // they rest a while (GROUND_STAY), then fade from fadeAt.
+        ctx.globalAlpha = g.fall ? 0.5 * (g.fadeAt != null ? clamp(1 - (g.age - g.fadeAt) / GROUND_FADE, 0, 1) : 1) : 1 - g.age / g.life;
         ctx.fillStyle = g.color;
         if (g.font !== lastFont) { ctx.font = g.font; lastFont = g.font; }
         ctx.translate(g.x, g.y);
