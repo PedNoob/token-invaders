@@ -110,6 +110,7 @@
     if (foot && foot.textContent.startsWith('Replay')) foot.textContent = 'Or answer in Claude Code.';
     const live = document.getElementById('btn-live');
     live.hidden = false; live.classList.add('on');
+    document.getElementById('btn-speed').hidden = true; // hidden in live mode
     document.getElementById('hud-src').textContent = 'live · star-dash';
     const banner = document.getElementById('banner');
     return { t: now, rows: g ? g.rows.length : 0,

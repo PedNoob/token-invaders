@@ -5,7 +5,10 @@
  * encodes them with tools/demo/gif.swift. macOS with Google Chrome; nothing
  * to install.
  *
- *   node tools/demo/make_demo.js [out.gif]
+ *   node tools/demo/make_demo.js [out.gif] [--mp4 out.mp4]
+ *
+ * --mp4 also writes a full-resolution video (tools/demo/mp4.swift), for
+ * sites that play video better than GIFs, like LinkedIn.
  */
 'use strict';
 const fs = require('fs');
@@ -14,7 +17,10 @@ const path = require('path');
 const { spawn, execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
-const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'docs', 'demo.gif'));
+const args = process.argv.slice(2);
+const mp4At = args.indexOf('--mp4');
+const MP4 = mp4At >= 0 ? path.resolve(args.splice(mp4At, 2)[1]) : null;
+const OUT = path.resolve(args[0] || path.join(ROOT, 'docs', 'demo.gif'));
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const FPS = 25, WIDTH = 640, HEIGHT = 420, SCALE = 2;
 const AFTER_CARD_MS = 2600; // keep going this long after the permission card lands
@@ -138,6 +144,12 @@ async function main() {
   execFileSync('swiftc', ['-O', '-suppress-warnings', path.join(__dirname, 'gif.swift'), '-o', bin], { stdio: 'inherit' });
   execFileSync(bin, [framesDir, OUT, String(FPS), String(WIDTH)], { stdio: 'inherit' });
   console.log(`${path.relative(process.cwd(), OUT)}: ${(fs.statSync(OUT).size / 1e6).toFixed(1)} MB  (frames in ${framesDir})`);
+  if (MP4) {
+    const mp4Bin = path.join(tmp, 'mp4');
+    execFileSync('swiftc', ['-O', '-suppress-warnings', path.join(__dirname, 'mp4.swift'), '-o', mp4Bin], { stdio: 'inherit' });
+    execFileSync(mp4Bin, [framesDir, MP4, String(FPS)], { stdio: 'inherit' });
+    console.log(`${path.relative(process.cwd(), MP4)}: ${(fs.statSync(MP4).size / 1e6).toFixed(1)} MB`);
+  }
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

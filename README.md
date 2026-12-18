@@ -80,7 +80,7 @@ npm run serve                # play in a browser: http://localhost:8000
 npm run hook:setup           # set up the hook without VS Code (hook:remove to undo)
 npm run package              # build dist/token-invaders-<version>.vsix
 python3 tools/make_sample.py # rebuild the sample session
-node tools/demo/make_demo.js # re-record docs/demo.gif (macOS + Google Chrome)
+node tools/demo/make_demo.js # re-record docs/demo.gif (macOS + Google Chrome; --mp4 out.mp4 adds a video)
 ```
 
 The game itself is in `prototype/` (plain JavaScript and a canvas); the extension is in `src/`.
