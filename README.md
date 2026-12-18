@@ -1,6 +1,6 @@
 # Token Invaders
 
-[![VS Marketplace version](https://img.shields.io/visual-studio-marketplace/v/pednoob.token-invaders?label=VS%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=pednoob.token-invaders) [![VS Marketplace installs](https://img.shields.io/visual-studio-marketplace/i/pednoob.token-invaders)](https://marketplace.visualstudio.com/items?itemName=pednoob.token-invaders) [![Open VSX version](https://img.shields.io/open-vsx/v/pednoob/token-invaders)](https://open-vsx.org/extension/pednoob/token-invaders) [![Open VSX downloads](https://img.shields.io/open-vsx/dt/pednoob/token-invaders)](https://open-vsx.org/extension/pednoob/token-invaders) [![itch.io](https://img.shields.io/badge/itch.io-Token%20Invaders-fa5c5c?logo=itchdotio&logoColor=white)](https://pednoob.itch.io/token-invaders)
+[![VS Marketplace](https://img.shields.io/badge/VS%20Marketplace-Token%20Invaders-007acc)](https://marketplace.visualstudio.com/items?itemName=pednoob.token-invaders) [![Open VSX version](https://img.shields.io/open-vsx/v/pednoob/token-invaders)](https://open-vsx.org/extension/pednoob/token-invaders) [![Open VSX downloads](https://img.shields.io/open-vsx/dt/pednoob/token-invaders)](https://open-vsx.org/extension/pednoob/token-invaders) [![itch.io](https://img.shields.io/badge/itch.io-Token%20Invaders-fa5c5c?logo=itchdotio&logoColor=white)](https://pednoob.itch.io/token-invaders)
 
 ![Token Invaders: Claude's text, tool calls and power-ups falling while a ship shoots them down](docs/demo.gif)
 
