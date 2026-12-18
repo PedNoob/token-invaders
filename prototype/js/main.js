@@ -432,7 +432,7 @@
   $('btn-round').addEventListener('click', replayLastRound);
   $('btn-sample').addEventListener('click', () => load(window.TI_SAMPLE_JSONL || '', 'sample session'));
   $('btn-live').addEventListener('click', () => { if ($('live-project').value) startLive($('live-project').value); });
-  $('live-project').addEventListener('change', e => startLive(e.target.value));
+  $('live-project').addEventListener('change', e => { pickedProject = true; startLive(e.target.value); });
   function syncMode() {
     $('btn-live').classList.toggle('on', !!live);
     $('btn-sample').classList.toggle('on', !live && sourceName === 'sample session');
@@ -445,15 +445,46 @@
     window.TI_HOST.hookStatus();
   }
 
-  async function initLive() {
+  // Live: follow the project Claude was most recently active in. Checked
+  // every few seconds, so the game finds Claude's first session (e.g. on a
+  // new computer) and moves to another project when Claude does, unless you
+  // picked one yourself.
+  let pickedProject = false, lastActive = 0;
+  function listProjects(projects) {
+    const sel = $('live-project'), keep = sel.value;
+    sel.textContent = '';
+    for (const p of projects) sel.add(new Option(p.label, p.id));
+    if (keep && projects.some(p => p.id === keep)) sel.value = keep;
+    sel.hidden = $('btn-live').hidden = false;
+  }
+  async function checkProjects() {
     let projects = [];
     try { projects = await host.projects(); } catch (_) {}
-    if (!projects.length) return false;
-    const sel = $('live-project');
-    for (const p of projects) sel.add(new Option(p.label, p.id));
-    sel.hidden = $('btn-live').hidden = false;
-    startLive(projects[0].id); // the project Claude was most recently active in
-    return true;
+    if (!projects.length) return;
+    const newest = projects[0];
+    const known = [...$('live-project').options].map(o => o.value).join('|');
+    if (known !== projects.map(p => p.id).join('|')) listProjects(projects);
+    const following = live && !replay ? live.project : null;
+    if (!lastActive) {
+      // First sessions seen: start following, unless you're watching a replay.
+      lastActive = newest.active;
+      if (!replay || sourceName === 'no live session') { $('live-project').value = newest.id; startLive(newest.id); }
+      return;
+    }
+    // Claude moved to another project: follow it. (Only once the one we
+    // follow has gone quiet, so two sessions working at once don't make it
+    // flip back and forth.)
+    const cur = projects.find(p => p.id === following);
+    if (!pickedProject && following && newest.id !== following && newest.active > lastActive &&
+        (!cur || newest.active - cur.active > 15000)) {
+      $('live-project').value = newest.id;
+      startLive(newest.id);
+    }
+    lastActive = Math.max(lastActive, newest.active);
+  }
+  function initLive() {
+    checkProjects();
+    setInterval(checkProjects, 3000);
   }
 
   const keys = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire' };
